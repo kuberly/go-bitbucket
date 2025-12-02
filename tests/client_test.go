@@ -1,14 +1,18 @@
 package tests
 
 import (
-	"github.com/ktrysmt/go-bitbucket"
 	"reflect"
 	"testing"
+
+	"github.com/kuberly/go-bitbucket"
 )
 
 func TestClientNewBasicAuth(t *testing.T) {
 
-	c := bitbucket.NewBasicAuth("example", "password")
+	c, err := bitbucket.NewBasicAuth(t.Context(), "example", "password")
+	if err != nil {
+		t.Error(err)
+	}
 
 	r := reflect.ValueOf(c)
 

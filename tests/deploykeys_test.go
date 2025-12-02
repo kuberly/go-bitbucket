@@ -7,7 +7,7 @@ import (
 
 	_ "github.com/k0kubun/pp"
 
-	"github.com/ktrysmt/go-bitbucket"
+	"github.com/kuberly/go-bitbucket"
 )
 
 func TestDeployKey(t *testing.T) {
@@ -29,7 +29,10 @@ func TestDeployKey(t *testing.T) {
 		t.Error("BITBUCKET_TEST_REPOSLUG is empty.")
 	}
 
-	c := bitbucket.NewBasicAuth(user, pass)
+	c, err := bitbucket.NewBasicAuth(t.Context(), user, pass)
+	if err != nil {
+		t.Error(err)
+	}
 
 	var deployKeyResourceId int
 
@@ -121,7 +124,10 @@ func TestDeployKeyWithComment(t *testing.T) {
 		t.Error("BITBUCKET_TEST_REPOSLUG is empty.")
 	}
 
-	c := bitbucket.NewBasicAuth(user, pass)
+	c, err := bitbucket.NewBasicAuth(t.Context(), user, pass)
+	if err != nil {
+		t.Error(err)
+	}
 
 	var deployKeyResourceId int
 
@@ -220,7 +226,10 @@ func TestListDeployKeys(t *testing.T) {
 		t.Error("BITBUCKET_TEST_REPOSLUG is empty.")
 	}
 
-	c := bitbucket.NewBasicAuth(user, pass)
+	c, err := bitbucket.NewBasicAuth(t.Context(), user, pass)
+	if err != nil {
+		t.Error(err)
+	}
 
 	var deployKeyResourceId1 int
 	var deployKeyResourceId2 int

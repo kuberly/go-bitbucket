@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"io/ioutil"
-	"log"
 	"mime/multipart"
 	"net/http"
 	"net/url"
@@ -63,18 +62,17 @@ type auth struct {
 
 type Response struct {
 	*http.Response `json:"-"`
-	Size     int           `json:"size"`
-	Page     int           `json:"page"`
-	Pagelen  int           `json:"pagelen"`
-	Next     string        `json:"next"`
-	Previous string        `json:"previous"`
-	Values   []interface{} `json:"values"`
+	Size           int           `json:"size"`
+	Page           int           `json:"page"`
+	Pagelen        int           `json:"pagelen"`
+	Next           string        `json:"next"`
+	Previous       string        `json:"previous"`
+	Values         []interface{} `json:"values"`
 }
 
 // Uses the Client Credentials Grant oauth2 flow to authenticate to Bitbucket
-func NewOAuthClientCredentials(i, s string) *Client {
+func NewOAuthClientCredentials(ctx context.Context, i, s string) (*Client, error) {
 	a := &auth{appID: i, secret: s}
-	ctx := context.Background()
 	conf := &clientcredentials.Config{
 		ClientID:     i,
 		ClientSecret: s,
@@ -83,16 +81,15 @@ func NewOAuthClientCredentials(i, s string) *Client {
 
 	tok, err := conf.Token(ctx)
 	if err != nil {
-		log.Fatal(err)
+		return nil, err
 	}
 	a.token = *tok
-	return injectClient(a)
 
+	return injectClient(a)
 }
 
-func NewOAuth(i, s string) *Client {
+func NewOAuth(ctx context.Context, i, s string) (*Client, error) {
 	a := &auth{appID: i, secret: s}
-	ctx := context.Background()
 	conf := &oauth2.Config{
 		ClientID:     i,
 		ClientSecret: s,
@@ -111,21 +108,21 @@ func NewOAuth(i, s string) *Client {
 	var code string
 	fmt.Printf("Enter the code in the return URL: ")
 	if _, err := fmt.Scan(&code); err != nil {
-		log.Fatal(err)
+		return nil, err
 	}
 	tok, err := conf.Exchange(ctx, code)
 	if err != nil {
-		log.Fatal(err)
+		return nil, err
 	}
 	a.token = *tok
+
 	return injectClient(a)
 }
 
 // NewOAuthWithCode finishes the OAuth handshake with a given code
 // and returns a *Client
-func NewOAuthWithCode(i, s, c string) (*Client, string) {
+func NewOAuthWithCode(ctx context.Context, i, s, c string) (*Client, string, error) {
 	a := &auth{appID: i, secret: s}
-	ctx := context.Background()
 	conf := &oauth2.Config{
 		ClientID:     i,
 		ClientSecret: s,
@@ -134,17 +131,22 @@ func NewOAuthWithCode(i, s, c string) (*Client, string) {
 
 	tok, err := conf.Exchange(ctx, c)
 	if err != nil {
-		log.Fatal(err)
+		return nil, "", err
 	}
 	a.token = *tok
-	return injectClient(a), tok.AccessToken
+
+	client, err := injectClient(a)
+	if err != nil {
+		return nil, "", err
+	}
+
+	return client, tok.AccessToken, nil
 }
 
 // NewOAuthWithRefreshToken obtains a new access token with a given refresh token
 // and returns a *Client
-func NewOAuthWithRefreshToken(i, s, rt string) (*Client, string) {
+func NewOAuthWithRefreshToken(ctx context.Context, i, s, rt string) (*Client, string, error) {
 	a := &auth{appID: i, secret: s}
-	ctx := context.Background()
 	conf := &oauth2.Config{
 		ClientID:     i,
 		ClientSecret: s,
@@ -156,27 +158,44 @@ func NewOAuthWithRefreshToken(i, s, rt string) (*Client, string) {
 	})
 	tok, err := tokenSource.Token()
 	if err != nil {
-		log.Fatal(err)
+		return nil, "", err
 	}
 	a.token = *tok
-	return injectClient(a), tok.AccessToken
+
+	client, err := injectClient(a)
+	if err != nil {
+		return nil, "", err
+	}
+
+	return client, tok.AccessToken, nil
 }
 
-func NewOAuthbearerToken(t string) *Client {
+func NewOAuthbearerToken(ctx context.Context, t string) (*Client, error) {
 	a := &auth{bearerToken: t}
-	return injectClient(a)
+	client, err := injectClient(a)
+	if err != nil {
+		return nil, err
+	}
+
+	return client, nil
 }
 
-func NewBasicAuth(u, p string) *Client {
+func NewBasicAuth(ctx context.Context, u, p string) (*Client, error) {
 	a := &auth{user: u, password: p}
-	return injectClient(a)
+	client, err := injectClient(a)
+	if err != nil {
+		return nil, err
+	}
+
+	return client, nil
 }
 
-func injectClient(a *auth) *Client {
+func injectClient(a *auth) (*Client, error) {
 	bitbucketUrl, err := apiBaseUrl()
 	if err != nil {
-		log.Fatalf("invalid bitbucket url")
+		return nil, err
 	}
+
 	c := &Client{Auth: a, Pagelen: DEFAULT_PAGE_LENGTH, MaxDepth: DEFAULT_MAX_DEPTH,
 		apiBaseURL: bitbucketUrl, LimitPages: DEFAULT_LIMIT_PAGES}
 	c.Repositories = &Repositories{
@@ -193,14 +212,15 @@ func injectClient(a *auth) *Client {
 		DeployKeys:         &DeployKeys{c: c},
 	}
 	c.Users = &Users{
-		c: c,
+		c:       c,
 		SSHKeys: &SSHKeys{c: c},
 	}
 	c.User = &User{c: c}
 	c.Teams = &Teams{c: c}
 	c.Workspaces = &Workspace{c: c, Repositories: c.Repositories, Permissions: &Permission{c: c}}
 	c.HttpClient = new(http.Client)
-	return c
+
+	return c, nil
 }
 
 func (c *Client) GetOAuthToken() oauth2.Token {
@@ -248,7 +268,7 @@ func (c *Client) executeWithContext(method string, urlStr string, text string, c
 		req.Header.Set("Content-Type", "application/json")
 	}
 	if ctx != nil {
-		req.WithContext(ctx)
+		req = req.WithContext(ctx)
 	}
 	c.authenticateRequest(req)
 	result, err := c.doRequest(req, false)
@@ -337,7 +357,7 @@ func (c *Client) executeFileUpload(method string, urlStr string, files []File, f
 	// Don't forget to set the content type, this will contain the boundary.
 	req.Header.Set("Content-Type", w.FormDataContentType())
 	if ctx != nil {
-		req.WithContext(ctx)
+		req = req.WithContext(ctx)
 	}
 	c.authenticateRequest(req)
 	return c.doRequest(req, true)

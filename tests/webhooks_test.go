@@ -6,7 +6,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/ktrysmt/go-bitbucket"
+	"github.com/kuberly/go-bitbucket"
 )
 
 func TestWebhook(t *testing.T) {
@@ -28,7 +28,10 @@ func TestWebhook(t *testing.T) {
 		t.Error("BITBUCKET_TEST_REPOSLUG is empty.")
 	}
 
-	c := bitbucket.NewBasicAuth(user, pass)
+	c, err := bitbucket.NewBasicAuth(t.Context(), user, pass)
+	if err != nil {
+		t.Error(err)
+	}
 
 	var webhookResourceUuid string
 

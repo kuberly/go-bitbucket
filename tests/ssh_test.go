@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/ktrysmt/go-bitbucket"
+	"github.com/kuberly/go-bitbucket"
 )
 
 func TestUserSSHKey(t *testing.T) {
@@ -22,7 +22,10 @@ func TestUserSSHKey(t *testing.T) {
 		t.Error("BITBUCKET_TEST_OWNER is empty.")
 	}
 
-	c := bitbucket.NewBasicAuth(user, pass)
+	c, err := bitbucket.NewBasicAuth(t.Context(), user, pass)
+	if err != nil {
+		t.Error(err)
+	}
 
 	var sshKeyResourceUuid string
 

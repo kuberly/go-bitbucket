@@ -5,7 +5,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/ktrysmt/go-bitbucket"
+	"github.com/kuberly/go-bitbucket"
 )
 
 func TestList(t *testing.T) {
@@ -14,7 +14,10 @@ func TestList(t *testing.T) {
 	pass := os.Getenv("BITBUCKET_TEST_PASSWORD")
 	owner := os.Getenv("BITBUCKET_TEST_OWNER")
 
-	c := bitbucket.NewBasicAuth(user, pass)
+	c, err := bitbucket.NewBasicAuth(t.Context(), user, pass)
+	if err != nil {
+		t.Error(err)
+	}
 
 	opt := &bitbucket.RepositoriesOptions{
 		Owner: owner,

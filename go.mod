@@ -1,6 +1,6 @@
-module github.com/ktrysmt/go-bitbucket
+module github.com/kuberly/go-bitbucket
 
-go 1.24.0
+go 1.25.3
 
 require (
 	github.com/k0kubun/pp v3.0.1+incompatible

@@ -1,11 +1,12 @@
 package tests
 
 import (
-	"github.com/stretchr/testify/assert"
 	"os"
 	"testing"
 
-	"github.com/ktrysmt/go-bitbucket"
+	"github.com/stretchr/testify/assert"
+
+	"github.com/kuberly/go-bitbucket"
 )
 
 func TestProfile(t *testing.T) {
@@ -13,7 +14,10 @@ func TestProfile(t *testing.T) {
 	user := getUsername()
 	pass := getPassword()
 
-	c := bitbucket.NewBasicAuth(user, pass)
+	c, err := bitbucket.NewBasicAuth(t.Context(), user, pass)
+	if err != nil {
+		t.Error(err)
+	}
 
 	res, err := c.User.Profile()
 

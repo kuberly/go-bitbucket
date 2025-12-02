@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/ktrysmt/go-bitbucket"
+	"github.com/kuberly/go-bitbucket"
 )
 
 func getClient(t *testing.T) *bitbucket.Client {
@@ -18,7 +18,11 @@ func getClient(t *testing.T) *bitbucket.Client {
 		t.Error("BITBUCKET_TEST_PASSWORD is empty.")
 	}
 
-	return bitbucket.NewBasicAuth(user, pass)
+	c, err := bitbucket.NewBasicAuth(t.Context(), user, pass)
+	if err != nil {
+		t.Error(err)
+	}
+	return c
 }
 
 func getOwner(t *testing.T) string {

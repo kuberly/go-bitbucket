@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	_ "github.com/k0kubun/pp"
-	"github.com/ktrysmt/go-bitbucket"
+	"github.com/kuberly/go-bitbucket"
 )
 
 func TestListEnvironments(t *testing.T) {
@@ -28,7 +28,10 @@ func TestListEnvironments(t *testing.T) {
 		t.Error("BITBUCKET_TEST_REPOSLUG is empty.")
 	}
 
-	c := bitbucket.NewBasicAuth(user, pass)
+	c, err := bitbucket.NewBasicAuth(t.Context(), user, pass)
+	if err != nil {
+		t.Error(err)
+	}
 
 	opt := &bitbucket.RepositoryEnvironmentsOptions{
 		Owner:    owner,
@@ -65,7 +68,10 @@ func TestEndToEndEnvironments(t *testing.T) {
 		t.Error("BITBUCKET_TEST_REPOSLUG is empty.")
 	}
 
-	c := bitbucket.NewBasicAuth(user, pass)
+	c, err := bitbucket.NewBasicAuth(t.Context(), user, pass)
+	if err != nil {
+		t.Error(err)
+	}
 
 	opt := &bitbucket.RepositoryEnvironmentOptions{
 		Owner:           owner,
