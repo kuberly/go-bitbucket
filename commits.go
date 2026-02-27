@@ -59,6 +59,38 @@ func (cm *Commits) CreateCommitStatus(cmo *CommitsOptions, cso *CommitStatusOpti
 	return cm.c.executeWithContext("POST", urlStr, string(data), cmo.ctx)
 }
 
+func (cm *Commits) CreateCommitComment(cmo *CommitsOptions, cco *CommitCommentOptions) (interface{}, error) {
+	urlStr := cm.c.requestUrl("/repositories/%s/%s/commit/%s/comments", cmo.Owner, cmo.RepoSlug, cmo.Revision)
+	data, err := buildCommitCommentBody(cco)
+	if err != nil {
+		return nil, err
+	}
+	return cm.c.executeWithContext("POST", urlStr, data, cco.ctx)
+}
+
+func (cm *Commits) DeleteCommitComment(cmo *CommitsOptions, cco *CommitCommentOptions) (interface{}, error) {
+	urlStr := cm.c.requestUrl("/repositories/%s/%s/commit/%s/comments/%s", cmo.Owner, cmo.RepoSlug, cmo.Revision, cco.CommentID)
+	return cm.c.execute("DELETE", urlStr, "")
+}
+
+func buildCommitCommentBody(cco *CommitCommentOptions) (string, error) {
+	body := map[string]interface{}{
+		"content": map[string]interface{}{
+			"raw": cco.Content,
+		},
+	}
+	if cco.Parent != nil {
+		body["parent"] = map[string]interface{}{
+			"id": cco.Parent,
+		}
+	}
+	data, err := json.Marshal(body)
+	if err != nil {
+		return "", err
+	}
+	return string(data), nil
+}
+
 func (cm *Commits) buildCommitsQuery(include, exclude string) string {
 
 	p := url.Values{}

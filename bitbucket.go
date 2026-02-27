@@ -92,14 +92,17 @@ type repositories interface {
 }
 
 type commits interface {
-	GetCommits(opt CommitsOptions) (interface{}, error)
-	GetCommit(opt CommitsOptions) (interface{}, error)
-	GetCommitComments(opt CommitsOptions) (interface{}, error)
-	GetCommitComment(opt CommitsOptions) (interface{}, error)
-	GetCommitStatus(opt CommitsOptions) (interface{}, error)
-	GiveApprove(opt CommitsOptions) (interface{}, error)
-	RemoveApprove(opt CommitsOptions) (interface{}, error)
-	CreateCommitStatus(cmo CommitsOptions, cso CommitStatusOptions) (interface{}, error)
+	GetCommits(cmo *CommitsOptions) (interface{}, error)
+	GetCommit(cmo *CommitsOptions) (interface{}, error)
+	GetCommitComments(cmo *CommitsOptions) (interface{}, error)
+	GetCommitComment(cmo *CommitsOptions) (interface{}, error)
+	GetCommitStatuses(cmo *CommitsOptions) (interface{}, error)
+	GetCommitStatus(cmo *CommitsOptions, commitStatusKey string) (interface{}, error)
+	GiveApprove(cmo *CommitsOptions) (interface{}, error)
+	RemoveApprove(cmo *CommitsOptions) (interface{}, error)
+	CreateCommitStatus(cmo *CommitsOptions, cso *CommitStatusOptions) (interface{}, error)
+	CreateCommitComment(cmo *CommitsOptions, cco *CommitCommentOptions) (interface{}, error)
+	DeleteCommitComment(cmo *CommitsOptions, cco *CommitCommentOptions) (interface{}, error)
 }
 
 type branchrestrictions interface {
@@ -406,6 +409,18 @@ type CommitStatusOptions struct {
 	State       string `json:"state"`
 	Name        string `json:"name"`
 	Description string `json:"description"`
+}
+
+type CommitCommentOptions struct {
+	Content   string `json:"content"`
+	CommentID string `json:"-"`
+	Parent    *int   `json:"parent,omitempty"`
+	ctx       context.Context
+}
+
+func (cco *CommitCommentOptions) WithContext(ctx context.Context) *CommitCommentOptions {
+	cco.ctx = ctx
+	return cco
 }
 
 type BranchRestrictionsOptions struct {
